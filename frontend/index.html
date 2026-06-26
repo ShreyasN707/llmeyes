@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="LLMEyes — AI-powered code review platform. Analyze Git repos and get intelligent suggestions.">
+    <title>LLMEyes — AI Code Review Platform</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <!-- Loading Screen -->
+    <div id="loading-screen" class="loading-screen">
+        <div class="loader-content">
+            <div class="loader-icon">
+                <svg viewBox="0 0 80 80" class="pulse-ring"><circle cx="40" cy="40" r="35" fill="none" stroke="#FCEE0A" stroke-width="2" stroke-dasharray="180 100"/></svg>
+                <svg viewBox="0 0 80 80" class="pulse-ring ring-2"><circle cx="40" cy="40" r="25" fill="none" stroke="rgba(252,238,10,0.3)" stroke-width="1.5" stroke-dasharray="120 80"/></svg>
+            </div>
+            <h2 class="loader-title">LLMEyes</h2>
+            <p class="loader-sub">// booting analysis engine...</p>
+        </div>
+    </div>
+
+    <!-- Main App -->
+    <div id="app" class="app-container hidden">
+        <aside id="sidebar" class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <div class="logo-icon"><svg viewBox="0 0 32 32" fill="none"><rect x="2" y="2" width="28" height="28" rx="4" fill="none" stroke="#FCEE0A" stroke-width="2"/><circle cx="16" cy="14" r="5" stroke="#FCEE0A" stroke-width="1.5" fill="none"/><path d="M8 26c0-4.4 3.6-8 8-8s8 3.6 8 8" stroke="#FCEE0A" stroke-width="1.5" fill="none"/></svg></div>
+                    <span class="logo-text">LLMEyes</span>
+                </div>
+            </div>
+            <nav class="sidebar-nav">
+                <button class="nav-item active" data-view="dashboard" id="nav-dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>Dashboard</span></button>
+                <button class="nav-item" data-view="suggestions" id="nav-suggestions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg><span>Suggestions</span><span class="nav-badge" id="suggestion-count">0</span></button>
+                <button class="nav-item" data-view="files" id="nav-files"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"/></svg><span>Files</span></button>
+                <button class="nav-item" data-view="history" id="nav-history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg><span>History</span></button>
+                <button class="nav-item" data-view="manual" id="nav-manual"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg><span>Manual</span></button>
+            </nav>
+            <div class="sidebar-footer">
+                <div class="repo-status" id="repo-status"><div class="status-dot disconnected"></div><span>DISCONNECTED</span></div>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <!-- Top Bar with BOTH inputs -->
+            <header class="topbar">
+                <div class="topbar-left">
+                    <button class="menu-toggle" id="menu-toggle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg></button>
+                    <h1 class="page-title" id="page-title">Dashboard</h1>
+                </div>
+                <div class="topbar-right">
+                    <div class="connect-group">
+                        <div class="input-toggle">
+                            <button class="toggle-btn active" id="toggle-path" data-mode="path">PATH</button>
+                            <button class="toggle-btn" id="toggle-url" data-mode="url">URL</button>
+                        </div>
+                        <input type="text" id="repo-path-input" class="repo-input" placeholder="$ /path/to/local/repo" spellcheck="false">
+                        <input type="text" id="repo-url-input" class="repo-input hidden" placeholder="$ https://github.com/user/repo.git" spellcheck="false">
+                        <button class="btn-connect" id="btn-connect"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/></svg><span>Link</span></button>
+                    </div>
+                </div>
+            </header>
+
+            <div class="view-container">
+                <!-- Dashboard View -->
+                <section id="view-dashboard" class="view active">
+                    <div id="welcome-state" class="welcome-state">
+                        <div class="welcome-card">
+                            <div class="welcome-icon"><svg viewBox="0 0 120 120" fill="none"><rect x="10" y="10" width="100" height="100" rx="8" stroke="#FCEE0A" stroke-width="1.5" opacity="0.3"/><rect x="25" y="25" width="70" height="70" rx="6" stroke="#FCEE0A" stroke-width="1.5" opacity="0.5"/><circle cx="60" cy="55" r="12" stroke="#FCEE0A" stroke-width="2" fill="none"/><path d="M42 80c0-10 8-18 18-18s18 8 18 18" stroke="#FCEE0A" stroke-width="2" fill="none"/></svg></div>
+                            <h2>Connect Repository</h2>
+                            <p>Use the toggle in the top bar to switch between <strong>local path</strong> or <strong>GitHub URL</strong>, then click LINK to connect.</p>
+                            <div class="welcome-features">
+                                <div class="feature-item"><span class="feature-icon">🔍</span><span>Analysis</span></div>
+                                <div class="feature-item"><span class="feature-icon">📝</span><span>Auto-Docs</span></div>
+                                <div class="feature-item"><span class="feature-icon">🔒</span><span>Security</span></div>
+                                <div class="feature-item"><span class="feature-icon">🧪</span><span>Tests</span></div>
+                                <div class="feature-item"><span class="feature-icon">📦</span><span>Refactor</span></div>
+                                <div class="feature-item"><span class="feature-icon">🌐</span><span>GitHub URL</span></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="connected-dashboard" class="connected-dashboard hidden">
+                        <div class="stats-grid">
+                            <div class="stat-card glass-card"><div class="stat-icon files-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div><div class="stat-info"><span class="stat-value" id="total-files">—</span><span class="stat-label">Files</span></div></div>
+                            <div class="stat-card glass-card"><div class="stat-icon suggestions-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></div><div class="stat-info"><span class="stat-value" id="total-suggestions">—</span><span class="stat-label">Suggestions</span></div></div>
+                            <div class="stat-card glass-card"><div class="stat-icon applied-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div><div class="stat-info"><span class="stat-value" id="total-applied">0</span><span class="stat-label">Applied</span></div></div>
+                            <div class="stat-card glass-card"><div class="stat-icon issues-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div><div class="stat-info"><span class="stat-value" id="total-issues">—</span><span class="stat-label">Issues</span></div></div>
+                        </div>
+                        <div class="action-bar glass-card">
+                            <div class="action-info"><h3 id="repo-name-display">Repository</h3><span class="branch-badge" id="branch-display">main</span></div>
+                            <div class="action-buttons">
+                                <button class="btn-action btn-analyze" id="btn-analyze"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>Analyze</button>
+                                <button class="btn-action btn-suggest" id="btn-suggest" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>Suggest</button>
+                            </div>
+                        </div>
+                        <div class="dashboard-grid">
+                            <div class="chart-card glass-card"><h3>Severity</h3><div id="severity-bars">
+                                <div class="sev-bar-item"><span class="sev-label critical">Critical</span><div class="sev-bar-track"><div class="sev-bar-fill critical" id="sev-critical" style="width:0%"></div></div><span class="sev-count" id="sev-critical-count">0</span></div>
+                                <div class="sev-bar-item"><span class="sev-label high">High</span><div class="sev-bar-track"><div class="sev-bar-fill high" id="sev-high" style="width:0%"></div></div><span class="sev-count" id="sev-high-count">0</span></div>
+                                <div class="sev-bar-item"><span class="sev-label medium">Medium</span><div class="sev-bar-track"><div class="sev-bar-fill medium" id="sev-medium" style="width:0%"></div></div><span class="sev-count" id="sev-medium-count">0</span></div>
+                                <div class="sev-bar-item"><span class="sev-label low">Low</span><div class="sev-bar-track"><div class="sev-bar-fill low" id="sev-low" style="width:0%"></div></div><span class="sev-count" id="sev-low-count">0</span></div>
+                            </div></div>
+                            <div class="chart-card glass-card"><h3>Categories</h3><div class="category-grid" id="category-grid"><p class="empty-text">// run analysis first</p></div></div>
+                        </div>
+                        <div class="commits-card glass-card"><h3>Recent Commits</h3><div class="commits-list" id="commits-list"><p class="empty-text">// awaiting connection</p></div></div>
+                    </div>
+                </section>
+
+                <!-- Suggestions View -->
+                <section id="view-suggestions" class="view">
+                    <div class="suggestions-header"><div class="filter-bar">
+                        <button class="filter-btn active" data-filter="all" id="filter-all">All</button>
+                        <button class="filter-btn" data-filter="pending" id="filter-pending">Pending</button>
+                        <button class="filter-btn" data-filter="critical" id="filter-critical">Critical</button>
+                        <button class="filter-btn" data-filter="high" id="filter-high">High</button>
+                        <button class="filter-btn" data-filter="medium" id="filter-medium">Medium</button>
+                        <button class="filter-btn" data-filter="applied" id="filter-applied">Applied</button>
+                    </div></div>
+                    <div class="suggestions-list" id="suggestions-list"><div class="empty-state"><p>// no suggestions yet</p></div></div>
+                </section>
+
+                <!-- Files View -->
+                <section id="view-files" class="view">
+                    <div class="files-header"><input type="text" class="file-search" id="file-search" placeholder="$ search files..."></div>
+                    <div class="files-table-container"><table class="files-table"><thead><tr><th>File</th><th>Ext</th><th>Lines</th><th>Size</th><th>Modified</th></tr></thead><tbody id="files-tbody"><tr><td colspan="5" class="empty-text">// connect a repository</td></tr></tbody></table></div>
+                </section>
+
+                <!-- History View -->
+                <section id="view-history" class="view">
+                    <div class="history-list" id="history-list"><div class="empty-state"><p>// connect a repository</p></div></div>
+                </section>
+
+                <!-- Manual View -->
+                <section id="view-manual" class="view">
+                    <div class="manual-content glass-card">
+                        <h2 class="manual-title">📖 User Manual</h2>
+
+                        <div class="manual-section">
+                            <h3>// QUICK START</h3>
+                            <div class="manual-steps">
+                                <div class="step"><span class="step-num">01</span><div><strong>Clone the repo</strong><pre><code>git clone https://github.com/ShreyasN707/llmeyes.git
+cd llmeyes</code></pre></div></div>
+                                <div class="step"><span class="step-num">02</span><div><strong>Create conda environment</strong><pre><code>conda create -n devsuggestions python=3.11 -y
+conda activate devsuggestions</code></pre></div></div>
+                                <div class="step"><span class="step-num">03</span><div><strong>Install dependencies</strong><pre><code>pip install fastapi==0.115.0 "uvicorn[standard]==0.30.0" \
+    gitpython==3.1.43 pydantic==2.9.0 pytest==8.3.0 \
+    httpx==0.27.0 python-multipart==0.0.9 \
+    aiofiles==24.1.0 jinja2==3.1.4</code></pre></div></div>
+                                <div class="step"><span class="step-num">04</span><div><strong>Start the server</strong><pre><code>python -m uvicorn backend.main:app --reload --port 8000</code></pre></div></div>
+                                <div class="step"><span class="step-num">05</span><div><strong>Open in browser</strong><pre><code>http://localhost:8000</code></pre></div></div>
+                            </div>
+                        </div>
+
+                        <div class="manual-section">
+                            <h3>// ONE-COMMAND SETUP</h3>
+                            <p>Use the included start script for automatic setup:</p>
+                            <pre><code>chmod +x start.sh && bash start.sh</code></pre>
+                            <p>This creates the conda env, installs all deps, runs tests, and starts the server.</p>
+                        </div>
+
+                        <div class="manual-section">
+                            <h3>// CONNECTING A REPOSITORY</h3>
+                            <p>LLMEyes supports two connection modes:</p>
+                            <div class="manual-modes">
+                                <div class="mode-card">
+                                    <h4>🗂️ Local Path</h4>
+                                    <p>Click <strong>PATH</strong> toggle, enter the absolute path to a Git repo on your machine.</p>
+                                    <pre><code>/home/user/projects/my-app</code></pre>
+                                </div>
+                                <div class="mode-card">
+                                    <h4>🌐 GitHub URL</h4>
+                                    <p>Click <strong>URL</strong> toggle, paste any public GitHub repository URL.</p>
+                                    <pre><code>https://github.com/user/repo.git</code></pre>
+                                    <p class="mode-note">The repo will be cloned to a temp directory for analysis.</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="manual-section">
+                            <h3>// WORKFLOW</h3>
+                            <div class="manual-steps">
+                                <div class="step"><span class="step-num">→</span><div><strong>Connect</strong> — Enter path or URL, click LINK</div></div>
+                                <div class="step"><span class="step-num">→</span><div><strong>Analyze</strong> — Click "Analyze" to scan the codebase (9 analysis categories)</div></div>
+                                <div class="step"><span class="step-num">→</span><div><strong>Review</strong> — Click "Suggest" to generate prioritized recommendations</div></div>
+                                <div class="step"><span class="step-num">→</span><div><strong>Act</strong> — Click any suggestion to view the draft change diff</div></div>
+                                <div class="step"><span class="step-num">→</span><div><strong>Decide</strong> — Apply or Reject each suggestion</div></div>
+                            </div>
+                        </div>
+
+                        <div class="manual-section">
+                            <h3>// ANALYSIS CATEGORIES</h3>
+                            <div class="category-grid manual-cats">
+                                <div class="cat-item"><span class="cat-icon">⏰</span>Stale Files<span class="cat-count">180+ days</span></div>
+                                <div class="cat-item"><span class="cat-icon">📝</span>Missing Docs<span class="cat-count">docstrings</span></div>
+                                <div class="cat-item"><span class="cat-icon">📦</span>Large Files<span class="cat-count">300+ lines</span></div>
+                                <div class="cat-item"><span class="cat-icon">🔧</span>Complexity<span class="cat-count">cyclomatic</span></div>
+                                <div class="cat-item"><span class="cat-icon">🧪</span>Missing Tests<span class="cat-count">coverage</span></div>
+                                <div class="cat-item"><span class="cat-icon">📖</span>README<span class="cat-count">sections</span></div>
+                                <div class="cat-item"><span class="cat-icon">📦</span>Dependencies<span class="cat-count">pinning</span></div>
+                                <div class="cat-item"><span class="cat-icon">✨</span>Code Quality<span class="cat-count">TODOs</span></div>
+                                <div class="cat-item"><span class="cat-icon">🔒</span>Security<span class="cat-count">patterns</span></div>
+                            </div>
+                        </div>
+
+                        <div class="manual-section">
+                            <h3>// CLI TESTING</h3>
+                            <pre><code># Run unit tests
+python -m pytest backend/tests/ -v
+
+# Run live integration tests (server must be running)
+python test_live.py
+
+# API docs (Swagger)
+http://localhost:8000/docs</code></pre>
+                        </div>
+
+                        <div class="manual-section">
+                            <h3>// API ENDPOINTS</h3>
+                            <table class="files-table">
+                                <thead><tr><th>Method</th><th>Endpoint</th><th>Description</th></tr></thead>
+                                <tbody>
+                                    <tr><td>POST</td><td><code>/api/connect</code></td><td>Connect via local path</td></tr>
+                                    <tr><td>POST</td><td><code>/api/connect-url</code></td><td>Connect via GitHub URL</td></tr>
+                                    <tr><td>GET</td><td><code>/api/repo/info</code></td><td>Repository metadata</td></tr>
+                                    <tr><td>GET</td><td><code>/api/analyze</code></td><td>Run full analysis</td></tr>
+                                    <tr><td>GET</td><td><code>/api/suggestions</code></td><td>Generate suggestions</td></tr>
+                                    <tr><td>POST</td><td><code>/api/generate-change</code></td><td>Generate draft change</td></tr>
+                                    <tr><td>POST</td><td><code>/api/apply-change</code></td><td>Accept suggestion</td></tr>
+                                    <tr><td>POST</td><td><code>/api/reject-change</code></td><td>Reject suggestion</td></tr>
+                                    <tr><td>GET</td><td><code>/api/files</code></td><td>List all files</td></tr>
+                                    <tr><td>GET</td><td><code>/api/stats</code></td><td>Dashboard stats</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <!-- Diff Modal -->
+    <div id="diff-modal" class="modal hidden">
+        <div class="modal-backdrop"></div>
+        <div class="modal-content">
+            <div class="modal-header"><h3 id="modal-title">Draft Change</h3><button class="modal-close" id="modal-close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
+            <div class="modal-body"><div class="modal-meta" id="modal-meta"></div><div class="diff-viewer" id="diff-viewer"><pre><code id="diff-content"></code></pre></div></div>
+            <div class="modal-footer">
+                <button class="btn-action btn-reject" id="modal-reject"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>Reject</button>
+                <button class="btn-action btn-apply" id="modal-apply"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>Apply</button>
+            </div>
+        </div>
+    </div>
+    <div id="toast-container" class="toast-container"></div>
+    <script src="/static/app.js"></script>
+</body>
+</html>
